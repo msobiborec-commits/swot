@@ -50,7 +50,7 @@ async def on_member_update(before, after):
                 print(f"[ОШИБКА]: {e}")
 
 # Токен берется из переменных окружения (Environment Variables) на Render
-TOKEN = os.environ.get("MTU0NDQ0ODEzOTM4ODUyMjU4Nw.G-b5fx.HEupHzHXS8uiIl-5uDe96tfYap-r-aW2IOA1g0")
+TOKEN = os.environ.get("DISCORD_TOKEN")
 
 if not TOKEN:
     print("[ОШИБКА] Переменная DISCORD_TOKEN не найдена! Укажи её в Environment Variables на Render.")
