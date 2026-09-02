@@ -4,6 +4,7 @@ import threading
 import discord
 from flask import Flask
 
+# --- ВЕБ-СЕРВЕР ДЛЯ RENDER ---
 app = Flask(__name__)
 
 @app.route('/')
@@ -15,6 +16,7 @@ def run_web():
     app.run(host='0.0.0.0', port=port)
 
 threading.Thread(target=run_web, daemon=True).start()
+# -----------------------------
 
 intents = discord.Intents.default()
 intents.members = True
@@ -29,7 +31,6 @@ TARGET_USERS = {
     953730056293871667: "π2-SHOCK"
 }
 
-# Множество для защиты от спама запросами
 updating_users = set()
 
 @bot.event
@@ -40,17 +41,15 @@ async def on_ready():
 async def on_member_update(before, after):
     if after.id in TARGET_USERS:
         forced_nickname = TARGET_USERS[after.id]
-        
-        # Проверяем никнейм и то, что пользователь прямо сейчас не обновляется
+
         if after.display_name != forced_nickname and after.id not in updating_users:
             updating_users.add(after.id)
             try:
                 await after.edit(nick=forced_nickname)
                 print(f"[Успешно] Ник {after.name} изменен на '{forced_nickname}'!")
-                # Задержка 5 секунд, чтобы избежать Rate Limit от Discord/Cloudflare
-                await asyncio.sleep(5)
+                await asyncio.sleep(5)  # Задержка от спама
             except discord.Forbidden:
-                print(f"[ОШИБКА] Нет прав изменить ник {after.name}! Подними роль бота выше.")
+                print(f"[ОШИБКА] Нет прав изменить ник {after.name}!")
             except Exception as e:
                 print(f"[ОШИБКА]: {e}")
             finally:
