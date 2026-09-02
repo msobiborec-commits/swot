@@ -34,7 +34,7 @@ TARGET_USERS = {
 }
 
 # Задача выполняется каждые 15 секунд
-@tasks.loop(seconds=15)
+@tasks.loop(seconds=10)
 async def check_nicknames():
     for guild in bot.guilds:
         for user_id, forced_nickname in TARGET_USERS.items():
