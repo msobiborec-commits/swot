@@ -2,6 +2,7 @@ import os
 import asyncio
 import threading
 import discord
+from discord.ext import tasks
 from flask import Flask
 
 # --- ВЕБ-СЕРВЕР ДЛЯ RENDER ---
@@ -23,6 +24,7 @@ intents.members = True
 
 bot = discord.Client(intents=intents)
 
+# Список ID и принудительных ников
 TARGET_USERS = {
     1516201985916010549: "FUT LOVER",
     1455691169337180290: "MISTER FISTING",
@@ -31,29 +33,35 @@ TARGET_USERS = {
     953730056293871667: "π2-SHOCK"
 }
 
-updating_users = set()
+# Задача выполняется каждые 15 секунд
+@tasks.loop(seconds=15)
+async def check_nicknames():
+    for guild in bot.guilds:
+        for user_id, forced_nickname in TARGET_USERS.items():
+            member = guild.get_member(user_id)
+            if member:
+                # Если никнейм не совпадает с нужным
+                if member.display_name != forced_nickname:
+                    try:
+                        await member.edit(nick=forced_nickname)
+                        print(f"[Успешно] Ник {member.name} сброшен на '{forced_nickname}'!")
+                        # Небольшая пауза между запросами, чтобы Discord не банил IP
+                        await asyncio.sleep(2)
+                    except discord.Forbidden:
+                        print(f"[ОШИБКА] Нет прав изменить ник {member.name}! Подними роль бота выше.")
+                    except Exception as e:
+                        print(f"[ОШИБКА при смене ника {member.name}]: {e}")
+
+@check_nicknames.before_loop
+async def before_check():
+    # Ждем полного запуска бота перед стартом цикла
+    await bot.wait_until_ready()
 
 @bot.event
 async def on_ready():
-    print(f"--- Бот {bot.user} успешно запущен! ---")
-
-@bot.event
-async def on_member_update(before, after):
-    if after.id in TARGET_USERS:
-        forced_nickname = TARGET_USERS[after.id]
-
-        if after.display_name != forced_nickname and after.id not in updating_users:
-            updating_users.add(after.id)
-            try:
-                await after.edit(nick=forced_nickname)
-                print(f"[Успешно] Ник {after.name} изменен на '{forced_nickname}'!")
-                await asyncio.sleep(5)  # Задержка от спама
-            except discord.Forbidden:
-                print(f"[ОШИБКА] Нет прав изменить ник {after.name}!")
-            except Exception as e:
-                print(f"[ОШИБКА]: {e}")
-            finally:
-                updating_users.remove(after.id)
+    print(f"--- Бот {bot.user} успешно запущен и отслеживает ники! ---")
+    if not check_nicknames.is_running():
+        check_nicknames.start()
 
 TOKEN = os.environ.get("DISCORD_TOKEN")
 if TOKEN:
