@@ -1,0 +1,1383 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Фастфуд Клікер - Світ 2 (з 3 рівні)</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        :root {
+            --bg-color: #1a1600;
+            --card-bg: #2b2509;
+            --accent-yellow: #d4a373;
+            --dark-gold: #b5838d;
+            --gold-bright: #e9c46a;
+            --text-color: #fefae0;
+        }
+
+        body {
+            margin: 0;
+            padding: 10px 10px 70px 10px;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            text-align: center;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .header { margin-bottom: 10px; }
+        .level-title { font-size: 18px; font-weight: bold; color: var(--gold-bright); }
+        .score-container { font-size: 28px; font-weight: 800; color: #ffffff; margin: 2px 0; }
+        .clicks-container { font-size: 14px; color: #81c784; font-weight: bold; }
+        .passive-info { font-size: 13px; color: var(--accent-yellow); }
+
+        .audio-controls {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+        .audio-btn {
+            background-color: var(--card-bg);
+            border: 1px solid var(--gold-bright);
+            color: var(--text-color);
+            padding: 4px 8px;
+            border-radius: 8px;
+            font-size: 11px;
+            cursor: pointer;
+        }
+
+        .progress-bar-container {
+            width: 90%;
+            height: 10px;
+            background-color: #4a3e18;
+            border-radius: 10px;
+            margin: 8px auto;
+            overflow: hidden;
+            border: 1px solid var(--gold-bright);
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #d4a373, #e9c46a);
+            transition: width 0.2s ease;
+        }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        .navbar {
+            position: fixed;
+            bottom: 0; left: 0; width: 100%;
+            background: #110f00;
+            border-top: 2px solid var(--gold-bright);
+            display: flex;
+            justify-content: space-around;
+            padding: 8px 0;
+            z-index: 100;
+        }
+
+        .nav-item {
+            background: none;
+            border: none;
+            color: #888;
+            font-size: 11px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .nav-item span { font-size: 18px; margin-bottom: 2px; }
+        .nav-item.active { color: var(--gold-bright); font-weight: bold; }
+
+        .clicker-container {
+            position: relative;
+            margin: 15px auto;
+            width: 210px;
+            height: 210px;
+        }
+
+        .clicker-img {
+            width: 100%; height: 100%;
+            border-radius: 50%;
+            border: 6px solid var(--gold-bright);
+            box-shadow: 0 0 25px rgba(233, 196, 106, 0.3);
+            object-fit: cover;
+            cursor: pointer;
+            transition: transform 0.05s ease;
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-user-drag: none;
+            -webkit-tap-highlight-color: transparent;
+            outline: none;
+        }
+
+        .clicker-img:active { transform: scale(0.94); }
+
+        .upgrades-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        .upgrade-btn {
+            background-color: var(--card-bg);
+            border: 2px solid var(--gold-bright);
+            border-radius: 12px;
+            padding: 10px 12px;
+            color: var(--text-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            text-align: left;
+        }
+
+        .upgrade-btn:disabled { opacity: 0.4; border-color: #666; }
+
+        .perma-lock {
+            background: rgba(43, 37, 9, 0.9);
+            border: 2px dashed #ff4d4d;
+            border-radius: 12px;
+            padding: 25px 15px;
+            max-width: 380px;
+            margin: 20px auto;
+            color: #ff4d4d;
+            font-weight: bold;
+        }
+
+        .rebirth-btn {
+            background: linear-gradient(45deg, #ff4d4d, #e9c46a);
+            color: #000;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 12px;
+            padding: 12px;
+            width: 90%;
+            max-width: 400px;
+            margin: 10px auto;
+            cursor: pointer;
+            display: none;
+            box-shadow: 0 0 15px rgba(255, 77, 77, 0.5);
+        }
+
+        .floating-text {
+            position: absolute;
+            font-weight: bold;
+            font-size: 24px;
+            color: var(--gold-bright);
+            pointer-events: none;
+            animation: floatUp 0.8s ease-out forwards;
+        }
+        .floating-text.crit { color: #ff4d4d; font-size: 32px; }
+
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(-50px); }
+        }
+
+        .section-card {
+            background-color: var(--card-bg);
+            border: 2px solid var(--gold-bright);
+            border-radius: 12px;
+            padding: 12px;
+            margin: 10px auto;
+            max-width: 400px;
+            text-align: left;
+        }
+        .section-title { font-weight: bold; color: var(--gold-bright); margin-bottom: 8px; font-size: 15px; }
+        .leader-item { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #4a3e18; font-size: 13px; }
+        .ref-btn, .boss-btn, .promo-btn { width: 100%; background: var(--gold-bright); color: #000; border: none; padding: 10px; border-radius: 8px; font-weight: bold; cursor: pointer; margin-top: 5px; }
+        .boss-btn { background: linear-gradient(45deg, #ff4d4d, #d4a373); color: #fff; }
+
+        .boss-img {
+            width: 100%;
+            max-height: 220px;
+            object-fit: cover;
+            border-radius: 10px;
+            border: 2px solid #ff4d4d;
+            margin: 8px 0;
+        }
+
+        .final-boss-img {
+            width: 100%;
+            max-height: 240px;
+            object-fit: cover;
+            border-radius: 12px;
+            border: 2px solid var(--gold-bright);
+            margin: 10px 0;
+        }
+
+        .promo-input {
+            width: 93%;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid var(--gold-bright);
+            background: #1a1600;
+            color: #fff;
+            margin-bottom: 5px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-card {
+            background-color: var(--card-bg);
+            border: 3px solid var(--gold-bright);
+            border-radius: 16px;
+            padding: 20px;
+            width: 85%;
+            max-width: 350px;
+        }
+
+        .modal-title { font-size: 20px; font-weight: bold; color: #ff4d4d; margin-bottom: 10px; }
+        .modal-list { text-align: left; margin: 15px 0; font-size: 13px; line-height: 1.5; }
+        .modal-actions { display: flex; gap: 10px; }
+        .modal-btn { flex: 1; padding: 10px; border-radius: 8px; border: none; font-weight: bold; cursor: pointer; }
+        .modal-btn-confirm { background: #ff4d4d; color: #fff; }
+        .modal-btn-cancel { background: #666; color: #fff; }
+
+        #ninjaCanvas {
+            width: 100%;
+            height: 320px;
+            background: #110f00;
+            border: 2px solid var(--gold-bright);
+            border-radius: 12px;
+            touch-action: none;
+            display: block;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <audio id="clickSound" src="click.mp3" preload="auto"></audio>
+    <audio id="bgMusic" src="fon.mp3" loop preload="auto"></audio>
+
+    <div class="audio-controls">
+        <button class="audio-btn" id="toggleMusicBtn" onclick="toggleMusic()">🎵 Музика: Увімк</button>
+        <button class="audio-btn" id="toggleSoundBtn" onclick="toggleSound()">🔊 Звуки: Увімк</button>
+    </div>
+
+    <div class="header">
+        <div class="level-title" id="levelName">Левл 1: Худий Дрищ</div>
+        <div class="score-container"><span id="score">0</span> kcal</div>
+        <div class="clicks-container">👆 Усього кліків: <span id="clicksCount">0</span></div>
+        <div class="passive-info">+<span id="pps">0</span> kcal/сек (Пасив)</div>
+        
+        <div class="progress-bar-container">
+            <div class="progress-bar" id="progressBar"></div>
+        </div>
+    </div>
+
+    <button id="rebirthBtn" class="rebirth-btn" onclick="openRebirthModal()">🚀 Переродитися на новий Левл!</button>
+
+    <!-- ТАБ 1: ГОЛОВНА -->
+    <div id="tab-main" class="tab-content active">
+        <div class="clicker-container" id="clickerArea">
+            <img src="level1.png" id="avatarImg" class="clicker-img" alt="Клікер" draggable="false">
+        </div>
+    </div>
+
+    <!-- ТАБ 2: ЗВИЧАЙНІ ПРОКАЧКИ -->
+    <div id="tab-upgrades" class="tab-content">
+        <div class="upgrades-container" id="upgradesList"></div>
+    </div>
+
+    <!-- ТАБ 3: ПЕРМА-ПРОКАЧКИ -->
+    <div id="tab-perma" class="tab-content">
+        <div id="permaLockedView" class="perma-lock" style="display: none;">
+            🔒 ТАЄМНЕ МЕНЮ ЗАКРИТО!<br><br>
+            Зробіть <strong>4-те переродження</strong> (або придбайте спеціальний апгрейд на 4-му рівні), щоб розблокувати вічні покращення за кліки!
+        </div>
+        <div id="permaUnlockedView" class="upgrades-container" style="display: none;">
+            <div style="font-size: 13px; color: #81c784; margin-bottom: 8px;">👑 Прокачки в цьому меню <strong>НЕ скидаються</strong> після перероджень!</div>
+            <div id="permaUpgradesList"></div>
+        </div>
+    </div>
+
+    <!-- ТАБ 4: КАРАТИ -->
+    <div id="tab-cards" class="tab-content">
+        <div class="section-card">
+            <div class="section-title">🎴 Мої Картки & Бонус</div>
+            <div style="font-size: 13px; color: #81c784; margin-bottom: 10px;">
+                Загальний бонус до кліка від карток: <strong id="cardsBonusMultiplier">+0%</strong>
+            </div>
+            <div id="cardsContainer" class="upgrades-container">Завантаження карток...</div>
+        </div>
+    </div>
+
+    <!-- ТАБ 5: РЕЙД-БОС -->
+    <div id="tab-boss" class="tab-content">
+        <div class="section-card" id="bossCard">
+            <div class="section-title">👹 Рейд-Бос Години</div>
+            <div id="bossStatus">Завантаження статусу боса...</div>
+            <img src="FIRSTBOS.png" id="firstBossImg" class="boss-img" alt="Рейд Бос" style="display: none;">
+            <div class="progress-bar-container" id="bossHpContainer" style="display: none; margin: 8px 0;">
+                <div class="progress-bar" id="bossHpBar" style="background: linear-gradient(90deg, #ff4d4d, #ff0000);"></div>
+            </div>
+            <button id="hitBossBtn" class="boss-btn" onclick="hitBoss()" style="display: none;">⚔️ Вдарити Боса!</button>
+        </div>
+    </div>
+
+    <!-- ТАБ: КОЧ БАНЬКА (СВІТ 2) -->
+    <div id="tab-world2" class="tab-content">
+        <div class="section-card">
+            <div class="section-title">🧖‍♂️ Світ 2: Робота віником (Аркада)</div>
+            <div style="font-size: 13px; color: #e9c46a; margin-bottom: 8px;">
+                Свайпай пальцем/мишкою по екрану, щоб збивати 🍃 Листки та 💧 Краплі поту! <br>
+                ⚠️ <strong>Не зачіпай 🔥 Розпечене вугілля!</strong>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-weight: bold; font-size: 14px; margin-bottom: 5px;">
+                <span>🧹 Бали банщика: <strong id="banyaBroomsText" style="color:#81c784;">0</strong></span>
+                <span>❤️ Життя: <span id="ninjaLivesText">❤️❤️❤️</span></span>
+            </div>
+            
+            <canvas id="ninjaCanvas"></canvas>
+            
+            <button class="ref-btn" id="startNinjaBtn" onclick="startNinjaGame()" style="margin-top: 10px;">🎮 Почати раунд</button>
+        </div>
+
+        <div class="section-card">
+            <div class="section-title">👑 Вічні Прокачки Банщика (Світ 2)</div>
+            <div style="font-size: 12px; color: #81c784; margin-bottom: 8px;">Купуються за Бали банщика та НЕ скидаються при переродженні!</div>
+            <div id="banyaUpgradesList" class="upgrades-container"></div>
+        </div>
+    </div>
+
+    <!-- ТАБ 6: ТОП, РЕФЕРАЛИ ТА ПРОМОКОДИ -->
+    <div id="tab-top" class="tab-content">
+        <div class="section-card">
+            <div class="section-title">🎁 Промокоди</div>
+            <input type="text" id="promoInput" class="promo-input" placeholder="Введіть промокод">
+            <button class="promo-btn" onclick="applyPromo()">Активувати Промокод</button>
+        </div>
+
+        <div class="section-card">
+            <div class="section-title">👥 Запроси друга (+2500 kcal)</div>
+            <div style="margin-bottom: 5px; font-size: 13px;">Запрошено друзів: <strong id="refCount">0</strong></div>
+            <button class="ref-btn" onclick="shareRefLink()">Скопіювати посилання</button>
+        </div>
+
+        <div class="section-card">
+            <div class="section-title">🏆 Топ за kcal (Калорії)</div>
+            <div id="leaderboardList">Завантаження...</div>
+        </div>
+
+        <div class="section-card">
+            <div class="section-title">🧹 Топ Банщиків (Світ 2)</div>
+            <div id="banyaLeaderboardList">Завантаження...</div>
+        </div>
+    </div>
+
+    <!-- НИЖНЯ НАВІГАЦІЯ (ТАБИ) -->
+    <nav class="navbar" id="navbar">
+        <button class="nav-item active" onclick="switchTab('main', this)"><span>🍕</span>Головна</button>
+        <button class="nav-item" onclick="switchTab('upgrades', this)"><span>⚡</span>Прокачки</button>
+        <button class="nav-item" onclick="switchTab('perma', this)"><span>👑</span>Вічні</button>
+        <button class="nav-item" onclick="switchTab('cards', this)"><span>🎴</span>Картки</button>
+        <button class="nav-item" onclick="switchTab('boss', this)"><span>👹</span>Бос</button>
+        <button class="nav-item" id="navWorld2Btn" onclick="switchTab('world2', this)" style="display: none;"><span>🧖‍♂️</span>Банька</button>
+        <button class="nav-item" onclick="switchTab('top', this)"><span>🏆</span>Топ</button>
+    </nav>
+
+    <!-- MODAL REBIRTH -->
+    <div class="modal-overlay" id="rebirthModal">
+        <div class="modal-card">
+            <div class="modal-title" id="rebirthTitle">🔥 Переродження</div>
+            <div id="rebirthDesc">Ти досяг ліміту рівня! Бажаєш переродитися?</div>
+            <div class="modal-list" id="rebirthList">
+                ✅ <strong>Новий рівень:</strong> <span id="nextLevelName" style="color: var(--gold-bright);"></span><br>
+                ✅ <strong>Базовий клік:</strong> +2 kcal<br>
+                ⚠️ <strong>Скидання:</strong> Поточні kcal та звичайні прокачки скинуться.<br>
+                👑 <strong>Вічні прокачки:</strong> Залишаться з тобою назавжди!
+            </div>
+            <div class="modal-actions">
+                <button class="modal-btn modal-btn-confirm" id="confirmRebirthBtn" onclick="confirmRebirth()">Переродитися</button>
+                <button class="modal-btn modal-btn-cancel" onclick="closeRebirthModal()">Скасувати</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL FINAL BOSS BATTLE (ДЛЯ ВІДКРИТТЯ СВІТУ 2 НА 3 РІВНІ) -->
+    <div class="modal-overlay" id="finalBossModal">
+        <div class="modal-card">
+            <div class="modal-title">🔥 БОС СВІТУ 1 (10,000,000 HP)</div>
+            <div style="font-size: 13px; margin-bottom: 10px;">Здолай боса, щоб розблокувати <strong>Світ 2 (Коч банька)</strong>!</div>
+            <img src="FINALBOS.png" class="final-boss-img" alt="Фінальний Бос">
+            <div class="progress-bar-container">
+                <div class="progress-bar" id="finalBossHpBar" style="background: linear-gradient(90deg, #ff4d4d, #ff0000); width: 100%;"></div>
+            </div>
+            <div style="font-weight: bold; margin: 10px 0;">HP: <span id="finalBossHpText">10000000 / 10000000</span></div>
+            <button class="boss-btn" onclick="hitFinalBoss()">⚔️ ВДАРИТИ БОСА!</button>
+            <button class="modal-btn modal-btn-cancel" style="margin-top: 10px; width: 100%;" onclick="closeFinalBossModal()">Відступити</button>
+        </div>
+    </div>
+
+    <script>
+        const CURRENT_SAVE_VERSION = 11;
+        const tg = window.Telegram?.WebApp || {};
+        if (tg.expand) tg.expand();
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const userId = tg.initDataUnsafe?.user?.id || urlParams.get('uid') || 'guest_' + Math.floor(Math.random() * 1000);
+        const username = tg.initDataUnsafe?.user?.first_name || 'Гравець';
+        const referrerId = urlParams.get('ref') || tg.initDataUnsafe?.start_param || '';
+
+        const clickSound = document.getElementById('clickSound');
+        const bgMusic = document.getElementById('bgMusic');
+        bgMusic.volume = 0.6;
+        let isMusicPlaying = false;
+        let soundEnabled = true;
+        let musicEnabled = true;
+
+        let userCardsData = {};
+        let world2Unlocked = false;
+        let banyaBrooms = 0;
+        let finalBossMaxHp = 10000000;
+        let finalBossHp = 10000000;
+
+        let inMemorySave = null;
+
+        function toggleMusic() {
+            musicEnabled = !musicEnabled;
+            const btn = document.getElementById('toggleMusicBtn');
+            if (musicEnabled) { btn.innerText = '🎵 Музика: Увімк'; startBgMusic(); }
+            else { btn.innerText = '🎵 Музика: Вимк'; bgMusic.pause(); isMusicPlaying = false; }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('toggleSoundBtn').innerText = soundEnabled ? '🔊 Звуки: Увімк' : '🔊 Звуки: Вимк';
+        }
+
+        function playClickSound() {
+            if (!soundEnabled) return;
+            const soundClone = clickSound.cloneNode();
+            soundClone.volume = 0.8;
+            soundClone.play().catch(e => {});
+        }
+
+        function startBgMusic() {
+            if (!musicEnabled) return;
+            if (!isMusicPlaying) { bgMusic.play().then(() => { isMusicPlaying = true; }).catch(e => {}); }
+        }
+
+        document.addEventListener('pointerdown', () => { startBgMusic(); }, { once: true });
+
+        function switchTab(tabId, btn) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            document.getElementById(`tab-${tabId}`).classList.add('active');
+            btn.classList.add('active');
+            if (tabId === 'world2') {
+                initNinjaCanvas();
+                renderBanyaUpgrades();
+            }
+            if (tabId === 'top') {
+                loadLeaderboard();
+                loadBanyaLeaderboard();
+            }
+        }
+
+        let score = 0;
+        let totalScore = 0;
+        let clicks = 0;
+        let currentLevel = 0;
+        let invitedFriends = 0;
+
+        const levels = [
+            { name: "Левл 1: Худий Дрищ", threshold: 1000, img: "level1.png" },
+            { name: "Левл 2: Любитель Поїсти", threshold: 15000, img: "level2.png" },
+            { name: "Левл 3: Набрана Маса (Світ 2 Банька)", threshold: 150000, img: "level3.png" },
+            { name: "Левл 4: М'ясна Форма", threshold: 2000000, img: "level4.png" },
+            { name: "Левл 5: Важка Вага", threshold: 100000000, img: "level5.png" },
+            { name: "Левл 6: Легендарний Гігант", threshold: 5000000000, img: "level6.png" }
+        ];
+
+        const upgrades = [
+            { id: 'u1', name: '💪 Легкі Віджимання', desc: '+1 kcal до вправи', cost: 15, baseCost: 15, scale: 1.35, type: 'flat_click', value: 1, count: 0, minLevel: 0 },
+            { id: 'u2', name: '🌭 Подвійний Хот-дог', desc: '+2 kcal/сек доходу', cost: 40, baseCost: 40, scale: 1.4, type: 'flat_passive', value: 2, count: 0, minLevel: 0 },
+            { id: 'u11', name: '🤖 Молодший Брат', desc: '1 клік на секунду', cost: 120, baseCost: 120, scale: 2.5, type: 'autoclick', value: 1, count: 0, max: 3, minLevel: 0 },
+            { id: 'u12', name: '🥪 Поживний Сендвіч', desc: 'Пасивний дохід +15%', cost: 300, baseCost: 300, scale: 2.0, type: 'passive_percent', value: 0.15, count: 0, max: 5, minLevel: 0 },
+            { id: 'u13', name: '⚡ Енергетик', desc: '+10% від базового кліку', cost: 600, baseCost: 600, scale: 1.8, type: 'click_percent', value: 0.1, count: 0, max: 10, minLevel: 0 },
+
+            { id: 'u3', name: '🎯 Шанс Криту', desc: '+4% шанс на х5', cost: 200, baseCost: 200, scale: 2.2, type: 'crit_chance', value: 4, count: 0, max: 15, minLevel: 1 },
+            { id: 'u4', name: '💥 Сила Криту', desc: 'Збільшує множник криту', cost: 450, baseCost: 450, scale: 2.8, type: 'crit_mult', value: 1.5, count: 0, max: 5, minLevel: 1 },
+            { id: 'u14', name: '🥙 Шаурма від Шефа', desc: '+25 kcal/сек за рівень', cost: 1000, baseCost: 1000, scale: 1.6, type: 'passive_per_level', value: 25, count: 0, minLevel: 1 },
+
+            { id: 'u5', name: '🍟 Велика Фрі', desc: '+50 kcal/сек пасиву', cost: 2000, baseCost: 2000, scale: 1.5, type: 'flat_passive', value: 50, count: 0, minLevel: 2 },
+            { id: 'u6', name: '🥩 Соковитий Стейк', desc: '+1% пасиву до кліку', cost: 7000, baseCost: 7000, scale: 3.5, type: 'synergy_passive_to_click', value: 0.01, count: 0, max: 5, minLevel: 2 },
+            { id: 'u22', name: '🗡️ Загострений Ніж', desc: '+50% урону по Рейд-Босу', cost: 15000, baseCost: 15000, scale: 2.0, type: 'boss_damage', value: 0.5, count: 0, max: 10, minLevel: 2 },
+
+            { id: 'u7', name: '⚡ Подвійний Тап', desc: '+150 kcal до кліку', cost: 30000, baseCost: 30000, scale: 1.6, type: 'flat_click', value: 150, count: 0, minLevel: 3 },
+            { id: 'u8', name: '🍔 Власна Бургерна', desc: 'Помножує пасив у х1.5', cost: 80000, baseCost: 80000, scale: 4.0, type: 'global_passive_mult', value: 1.5, count: 0, max: 3, minLevel: 3 },
+
+            { id: 'u23', name: '🔑 Ключ від Таємного Меню', desc: 'Відкриває меню Вічних Прокачок!', cost: 500000, baseCost: 500000, scale: 1.0, type: 'unlock_perma', value: 1, count: 0, max: 1, minLevel: 3 },
+            { id: 'u9', name: '👑 Магнат Ресторанів', desc: 'Помножує КЛІК у х2 рази', cost: 1000000, baseCost: 1000000, scale: 5.0, type: 'global_click_mult', value: 2.0, count: 0, max: 4, minLevel: 4 }
+        ];
+
+        const permaUpgrades = [
+            { id: 'pu1', name: '🧬 Генетична Мутація', desc: 'Вічний +20% бонус до ВСІХ кліків', cost: 5000, baseCost: 5000, scale: 2.5, type: 'perma_click_mult', value: 0.2, count: 0, max: 10 },
+            { id: 'pu2', name: '💎 Вічний Пасив', desc: 'Вічний +100 kcal/сек пасивно на кожному левлі', cost: 12000, baseCost: 12000, scale: 3.0, type: 'perma_flat_passive', value: 100, count: 0 },
+            { id: 'pu3', name: '⚡ Заряд Боса', desc: 'Вічні +100% урону по Рейд-Босу', cost: 30000, baseCost: 30000, scale: 4.0, type: 'perma_boss_damage', value: 1.0, count: 0, max: 5 }
+        ];
+
+        const banyaUpgrades = [
+            { id: 'bu1', name: '🍃 Легкі Віники', desc: '+10% балів за кожен листок/краплю', baseCost: 50, scale: 2.0, max: 10, count: 0 },
+            { id: 'bu2', name: '🛡️ Дубовий Щит', desc: '+1 додаткове життя в Баньці', baseCost: 200, scale: 3.0, max: 2, count: 0 },
+            { id: 'bu3', name: '🔥 Гарячий Пар', desc: 'Вічні +100 kcal/сек пасиву за рівень', baseCost: 100, scale: 1.8, max: 20, count: 0 }
+        ];
+
+        const avatarImg = document.getElementById('avatarImg');
+        const clickerArea = document.getElementById('clickerArea');
+
+        function isPermaUnlocked() {
+            let keyBought = upgrades.find(u => u.id === 'u23')?.count > 0;
+            return currentLevel >= 3 || keyBought;
+        }
+
+        function getCardsMultiplier() {
+            let totalMultiplier = 0;
+            for (let cardName in userCardsData) {
+                let card = userCardsData[cardName];
+                let count = typeof card === 'object' ? (card.count || 0) : card;
+                let level = typeof card === 'object' ? (card.level || 1) : 1;
+                if (count > 0) {
+                    totalMultiplier += (count * 0.05) + ((level - 1) * 0.1);
+                }
+            }
+            return totalMultiplier;
+        }
+
+        function getClickPower() {
+            let base = 1 + currentLevel * 2;
+            upgrades.filter(u => u.type === 'flat_click' && u.minLevel <= currentLevel).forEach(u => base += u.value * u.count);
+            
+            let passiveSynergy = upgrades.find(u => u.id === 'u6');
+            if (passiveSynergy && passiveSynergy.count > 0 && passiveSynergy.minLevel <= currentLevel) {
+                base += getBasePassiveIncome() * (passiveSynergy.value * passiveSynergy.count);
+            }
+
+            upgrades.filter(u => u.type === 'click_percent' && u.minLevel <= currentLevel).forEach(u => base += base * (u.value * u.count));
+            upgrades.filter(u => u.type === 'global_click_mult' && u.minLevel <= currentLevel).forEach(u => { if (u.count > 0) base *= Math.pow(u.value, u.count); });
+
+            permaUpgrades.filter(u => u.type === 'perma_click_mult').forEach(u => { base += base * (u.value * u.count); });
+
+            let cardsBonus = getCardsMultiplier();
+            base += base * cardsBonus;
+
+            return Math.floor(base);
+        }
+
+        function getBossDamageMultiplier() {
+            let mult = 1.0;
+            let bossUpgrade = upgrades.find(u => u.id === 'u22');
+            if (bossUpgrade && bossUpgrade.count > 0 && bossUpgrade.minLevel <= currentLevel) mult += (bossUpgrade.value * bossUpgrade.count);
+            
+            permaUpgrades.filter(u => u.type === 'perma_boss_damage').forEach(u => mult += (u.value * u.count));
+            return mult;
+        }
+
+        function getBasePassiveIncome() {
+            let base = 0;
+            upgrades.filter(u => u.type === 'flat_passive' && u.minLevel <= currentLevel).forEach(u => base += u.value * u.count);
+            upgrades.filter(u => u.type === 'passive_per_level' && u.minLevel <= currentLevel).forEach(u => base += u.value * u.count * (currentLevel + 1));
+            
+            permaUpgrades.filter(u => u.type === 'perma_flat_passive').forEach(u => base += u.value * u.count);
+
+            let bu3 = banyaUpgrades.find(u => u.id === 'bu3');
+            if (bu3 && bu3.count > 0) base += (bu3.count * 100);
+
+            upgrades.filter(u => u.type === 'passive_percent' && u.minLevel <= currentLevel).forEach(u => base += base * (u.value * u.count));
+            upgrades.filter(u => u.type === 'global_passive_mult' && u.minLevel <= currentLevel).forEach(u => { if (u.count > 0) base *= Math.pow(u.value, u.count); });
+            return Math.floor(base);
+        }
+
+        function getPassiveIncome() { return getBasePassiveIncome(); }
+        function getCritChance() {
+            let base = 0;
+            upgrades.filter(u => u.type === 'crit_chance' && u.minLevel <= currentLevel).forEach(u => base += u.value * u.count);
+            return Math.min(base, 80);
+        }
+        function getCritMultiplier() {
+            let baseMult = 5;
+            upgrades.filter(u => u.type === 'crit_mult' && u.minLevel <= currentLevel).forEach(u => baseMult += u.value * u.count);
+            return baseMult;
+        }
+
+        let lastClickTime = 0;
+        clickerArea.addEventListener('pointerdown', (e) => {
+            const now = Date.now();
+            if (now - lastClickTime < 50) return; 
+            lastClickTime = now;
+
+            playClickSound();
+
+            let power = getClickPower();
+            let crit = getCritChance();
+            let isCrit = Math.random() * 100 < crit;
+            if (isCrit) power *= getCritMultiplier();
+
+            score += power;
+            totalScore += power;
+            clicks += 1;
+
+            createFloatingText(e, `+${power}`, isCrit);
+            updateUI();
+        });
+
+        function createFloatingText(e, text, isCrit) {
+            const el = document.createElement('div');
+            el.className = 'floating-text' + (isCrit ? ' crit' : '');
+            el.innerText = text + (isCrit ? ' CRIT!' : '');
+            
+            const rect = clickerArea.getBoundingClientRect();
+            let x = e.clientX ? (e.clientX - rect.left - 20) : (rect.width / 2);
+            let y = e.clientY ? (e.clientY - rect.top - 20) : (rect.height / 2);
+
+            el.style.left = `${x}px`;
+            el.style.top = `${y}px`;
+            
+            clickerArea.appendChild(el);
+            setTimeout(() => el.remove(), 800);
+        }
+
+        function buyUpgrade(index) {
+            let u = upgrades[index];
+            if (score >= u.cost) {
+                if (u.max && u.count >= u.max) return;
+                score -= u.cost;
+                u.count++;
+                u.cost = Math.floor(u.baseCost * Math.pow(u.scale, u.count));
+                renderUpgrades();
+                updateUI();
+                saveProgress();
+            }
+        }
+
+        function buyPermaUpgrade(index) {
+            let u = permaUpgrades[index];
+            if (clicks >= u.cost) {
+                if (u.max && u.count >= u.max) return;
+                clicks -= u.cost;
+                u.count++;
+                u.cost = Math.floor(u.baseCost * Math.pow(u.scale, u.count));
+                renderPermaUpgrades();
+                updateUI();
+                saveProgress();
+            }
+        }
+
+        async function buyBanyaUpgradeServer(index) {
+            let u = banyaUpgrades[index];
+            try {
+                const res = await fetch('/api/user/buy_banya_upgrade', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user_id: userId, upgrade_id: u.id })
+                });
+
+                const data = await res.json();
+                if (res.ok) {
+                    applyData(data.user);
+                    renderBanyaUpgrades();
+                    updateUI();
+                } else {
+                    alert(data.message);
+                }
+            } catch (e) {
+                alert("Помилка купівлі прокачки");
+            }
+        }
+
+        async function applyPromo() {
+            const input = document.getElementById('promoInput');
+            const code = input.value.trim();
+            if (!code) return;
+
+            try {
+                const res = await fetch('/api/promocode', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ code: code, user_id: userId })
+                });
+
+                const data = await res.json();
+                if (res.ok) {
+                    alert(data.message);
+                    score += data.reward;
+                    totalScore += data.reward;
+                    updateUI();
+                    saveProgress();
+                } else {
+                    alert(data.message);
+                }
+            } catch (e) {
+                alert("Помилка активації промокоду");
+            }
+            input.value = '';
+        }
+
+        async function loadUserCards() {
+            try {
+                const res = await fetch(`/api/cards?user_id=${userId}`);
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data && data.cards) {
+                        userCardsData = data.cards;
+                        renderCardsUI();
+                    }
+                }
+            } catch (e) {}
+        }
+
+        function renderCardsUI() {
+            const container = document.getElementById('cardsContainer');
+            const bonusEl = document.getElementById('cardsBonusMultiplier');
+            
+            let bonusPct = Math.round(getCardsMultiplier() * 100);
+            bonusEl.innerText = `+${bonusPct}%`;
+
+            let keys = Object.keys(userCardsData);
+            if (keys.length === 0) {
+                container.innerHTML = `<div style="font-size: 13px; color: #aaa;">У тебе поки немає карток.<br>Крути картки у Telegram-боті!</div>`;
+                return;
+            }
+
+            container.innerHTML = keys.map(cardName => {
+                let card = userCardsData[cardName];
+                let count = typeof card === 'object' ? (card.count || 0) : card;
+                let level = typeof card === 'object' ? (card.level || 1) : 1;
+                return `
+                    <div class="upgrade-btn" style="cursor: default;">
+                        <div>
+                            <strong>${cardName}</strong> <small>(Рівень ${level})</small><br>
+                            <small>Кількість: ${count} шт.</small>
+                        </div>
+                        <div style="color: var(--gold-bright); font-weight: bold;">+${Math.round(((count * 0.05) + ((level - 1) * 0.1)) * 100)}% до кліка</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        let bossData = { active: false, current_hp: 0, max_hp: 0 };
+        async function checkBossStatus() {
+            try {
+                const res = await fetch('/api/boss');
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data && data.boss) bossData = data.boss;
+                }
+            } catch (e) {} finally {
+                renderBossUI();
+            }
+        }
+
+        function renderBossUI() {
+            const statusEl = document.getElementById('bossStatus');
+            const bossImg = document.getElementById('firstBossImg');
+            const hpContainer = document.getElementById('bossHpContainer');
+            const hpBar = document.getElementById('bossHpBar');
+            const hitBtn = document.getElementById('hitBossBtn');
+
+            if (bossData.active) {
+                statusEl.innerHTML = `🔥 <strong>БОС АКТИВНИЙ!</strong><br>HP: ${Math.floor(bossData.current_hp)} / ${bossData.max_hp}<br>Час: ${bossData.time_left} сек`;
+                bossImg.style.display = 'block';
+                hpContainer.style.display = 'block';
+                hitBtn.style.display = 'block';
+                hpBar.style.width = `${Math.max(0, (bossData.current_hp / bossData.max_hp) * 100)}%`;
+            } else {
+                statusEl.innerHTML = `😴 Боса немає.<br>До наступного появи: ~${Math.ceil(bossData.next_in / 60)} хв`;
+                bossImg.style.display = 'none';
+                hpContainer.style.display = 'none';
+                hitBtn.style.display = 'none';
+            }
+        }
+
+        async function hitBoss() {
+            if (!bossData.active) return;
+            playClickSound();
+
+            let rawDamage = Math.floor(getClickPower() * getBossDamageMultiplier());
+            let damage = Math.min(rawDamage, 30000);
+
+            try {
+                const res = await fetch('/api/boss/hit', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user_id: userId, damage: damage })
+                });
+
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data.defeated) {
+                        alert(`🎉 ВІТАЄМО! Ви здолали Боса та отримали +${data.reward} kcal!`);
+                        score += data.reward;
+                        totalScore += data.reward;
+                        updateUI();
+                    }
+                    checkBossStatus();
+                }
+            } catch (e) {}
+        }
+
+        function openRebirthModal() {
+            if (currentLevel === 2 && !world2Unlocked) {
+                document.getElementById('finalBossModal').style.display = 'flex';
+                updateFinalBossUI();
+            } else if (currentLevel < levels.length - 1) {
+                document.getElementById('nextLevelName').innerText = levels[currentLevel + 1].name;
+                document.getElementById('rebirthModal').style.display = 'flex';
+            }
+        }
+
+        function closeRebirthModal() { document.getElementById('rebirthModal').style.display = 'none'; }
+        function closeFinalBossModal() { document.getElementById('finalBossModal').style.display = 'none'; }
+
+        function updateFinalBossUI() {
+            document.getElementById('finalBossHpText').innerText = `${Math.floor(finalBossHp)} / ${finalBossMaxHp}`;
+            document.getElementById('finalBossHpBar').style.width = `${Math.max(0, (finalBossHp / finalBossMaxHp) * 100)}%`;
+        }
+
+        function hitFinalBoss() {
+            playClickSound();
+            let rawDamage = Math.floor(getClickPower() * getBossDamageMultiplier());
+            let damage = Math.min(rawDamage, 30000);
+
+            finalBossHp -= damage;
+
+            if (finalBossHp <= 0) {
+                finalBossHp = 0;
+                updateFinalBossUI();
+                alert("🎉 ВІТАЄМО! Ви здолали Фінального Боса!\n\nТепер вам доступний Світ 2 — Коч банька!");
+                world2Unlocked = true;
+                closeFinalBossModal();
+                updateUI();
+                saveProgress();
+            } else {
+                updateFinalBossUI();
+            }
+        }
+
+        function confirmRebirth() {
+            if (currentLevel < levels.length - 1 && score >= levels[currentLevel].threshold) {
+                currentLevel++;
+                if (currentLevel >= 2) {
+                    world2Unlocked = true;
+                }
+
+                score = 0;
+                
+                upgrades.forEach(u => {
+                    u.count = 0;
+                    u.cost = u.baseCost;
+                });
+
+                avatarImg.src = levels[currentLevel].img;
+                closeRebirthModal();
+                renderUpgrades();
+                renderPermaUpgrades();
+                updateUI();
+                saveProgress();
+            }
+        }
+
+        setInterval(() => {
+            let pps = getPassiveIncome();
+            let autoClicks = 0;
+            upgrades.filter(u => u.type === 'autoclick' && u.minLevel <= currentLevel).forEach(u => autoClicks += u.value * u.count);
+
+            let totalTickIncome = pps + (autoClicks * getClickPower());
+            if (totalTickIncome > 0) {
+                score += totalTickIncome;
+                totalScore += totalTickIncome;
+                updateUI();
+            }
+        }, 1000);
+
+        function renderUpgrades() {
+            const container = document.getElementById('upgradesList');
+            const availableUpgrades = upgrades.filter(u => u.minLevel <= currentLevel);
+            
+            container.innerHTML = availableUpgrades.map((u) => {
+                let realIndex = upgrades.findIndex(item => item.id === u.id);
+                let isMax = u.max && u.count >= u.max;
+                return `
+                    <button class="upgrade-btn" id="ubtn_${realIndex}" onclick="buyUpgrade(${realIndex})">
+                        <div>
+                            <strong>${u.name}</strong> <small id="ucount_${realIndex}">(${u.count}${u.max ? '/' + u.max : ''})</small><br>
+                            <small>${u.desc}</small>
+                        </div>
+                        <div id="ucost_${realIndex}">${isMax ? 'МАКС' : 'Ціна: ' + u.cost + ' kcal'}</div>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function renderPermaUpgrades() {
+            const lockedView = document.getElementById('permaLockedView');
+            const unlockedView = document.getElementById('permaUnlockedView');
+            const container = document.getElementById('permaUpgradesList');
+
+            if (!isPermaUnlocked()) {
+                lockedView.style.display = 'block';
+                unlockedView.style.display = 'none';
+                return;
+            }
+
+            lockedView.style.display = 'none';
+            unlockedView.style.display = 'flex';
+
+            container.innerHTML = permaUpgrades.map((u, i) => {
+                let isMax = u.max && u.count >= u.max;
+                return `
+                    <button class="upgrade-btn" id="pubtn_${i}" onclick="buyPermaUpgrade(${i})">
+                        <div>
+                            <strong>${u.name}</strong> <small>(${u.count}${u.max ? '/' + u.max : ''})</small><br>
+                            <small>${u.desc}</small>
+                        </div>
+                        <div id="pucost_${i}">${isMax ? 'МАКС' : 'Ціна: ' + u.cost + ' 👆'}</div>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function renderBanyaUpgrades() {
+            const container = document.getElementById('banyaUpgradesList');
+            if (!container) return;
+
+            container.innerHTML = banyaUpgrades.map((u, i) => {
+                let cost = Math.floor(u.baseCost * Math.pow(u.scale, u.count));
+                let isMax = u.max && u.count >= u.max;
+                let disabled = banyaBrooms < cost || isMax;
+                return `
+                    <button class="upgrade-btn" ${disabled ? 'disabled' : ''} onclick="buyBanyaUpgradeServer(${i})">
+                        <div>
+                            <strong>${u.name}</strong> <small>(${u.count}${u.max ? '/' + u.max : ''})</small><br>
+                            <small>${u.desc}</small>
+                        </div>
+                        <div>${isMax ? 'МАКС' : 'Ціна: ' + cost + ' 🧹'}</div>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function updateUI() {
+            document.getElementById('score').innerText = Math.floor(score);
+            document.getElementById('clicksCount').innerText = clicks;
+            document.getElementById('pps').innerText = getPassiveIncome();
+            document.getElementById('levelName').innerText = levels[currentLevel].name;
+            document.getElementById('refCount').innerText = invitedFriends;
+            document.getElementById('banyaBroomsText').innerText = banyaBrooms;
+
+            if (currentLevel >= 2) {
+                world2Unlocked = true;
+            }
+
+            let targetThreshold = levels[currentLevel].threshold;
+            let progress = (score / targetThreshold) * 100;
+            document.getElementById('progressBar').style.width = `${Math.min(Math.max(progress, 0), 100)}%`;
+
+            const rebirthBtn = document.getElementById('rebirthBtn');
+            if (currentLevel === 2 && score >= targetThreshold && !world2Unlocked) {
+                rebirthBtn.innerText = "⚔️ Здолати Боса для Світу 2!";
+                rebirthBtn.style.display = 'block';
+            } else if (currentLevel < levels.length - 1 && score >= targetThreshold) {
+                rebirthBtn.innerText = "🚀 Переродитися на новий Левл!";
+                rebirthBtn.style.display = 'block';
+            } else {
+                rebirthBtn.style.display = 'none';
+            }
+
+            if (world2Unlocked) {
+                document.getElementById('navWorld2Btn').style.display = 'flex';
+            }
+
+            upgrades.forEach((u, i) => {
+                let btn = document.getElementById(`ubtn_${i}`);
+                if (btn) {
+                    let isMax = u.max && u.count >= u.max;
+                    btn.disabled = score < u.cost || isMax;
+                }
+            });
+
+            permaUpgrades.forEach((u, i) => {
+                let btn = document.getElementById(`pubtn_${i}`);
+                if (btn) {
+                    let isMax = u.max && u.count >= u.max;
+                    btn.disabled = clicks < u.cost || isMax;
+                }
+            });
+
+            renderPermaUpgrades();
+            renderBanyaUpgrades();
+            renderCardsUI();
+        }
+
+        async function loadUserData() {
+            if (inMemorySave) {
+                applyData(inMemorySave);
+            }
+
+            let localData = localStorage.getItem('fastfood_save_' + userId);
+            if (localData) {
+                try { applyData(JSON.parse(localData)); } catch(e) {}
+            }
+
+            try {
+                const res = await fetch(`/api/user?user_id=${userId}`);
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data.user) applyData(data.user);
+                }
+            } catch (e) {}
+            
+            avatarImg.src = levels[currentLevel].img;
+            renderUpgrades();
+            renderPermaUpgrades();
+            renderBanyaUpgrades();
+            updateUI();
+        }
+
+        function applyData(userData) {
+            score = Number(userData.score) || 0;
+            totalScore = Number(userData.total_score) || score;
+            clicks = Number(userData.clicks) || 0;
+            currentLevel = userData.level !== undefined ? Number(userData.level) : 0;
+            world2Unlocked = Boolean(userData.world2_unlocked) || (currentLevel >= 2);
+            banyaBrooms = Number(userData.banya_brooms) || 0;
+            invitedFriends = Number(userData.invited_friends || userData.friends_count) || 0;
+            
+            let loadedUpgrades = userData.upgrades;
+            if (typeof loadedUpgrades === 'string') { try { loadedUpgrades = JSON.parse(loadedUpgrades); } catch(e) {} }
+            if (loadedUpgrades && typeof loadedUpgrades === 'object') {
+                upgrades.forEach(u => {
+                    let cnt = Number(loadedUpgrades[u.id]) || 0;
+                    u.count = cnt;
+                    u.cost = Math.floor(u.baseCost * Math.pow(u.scale, cnt));
+                });
+            }
+
+            let loadedPerma = userData.perma_upgrades;
+            if (typeof loadedPerma === 'string') { try { loadedPerma = JSON.parse(loadedPerma); } catch(e) {} }
+            if (loadedPerma && typeof loadedPerma === 'object') {
+                permaUpgrades.forEach(u => {
+                    let cnt = Number(loadedPerma[u.id]) || 0;
+                    u.count = cnt;
+                    u.cost = Math.floor(u.baseCost * Math.pow(u.scale, cnt));
+                });
+            }
+
+            let loadedBanya = userData.banya_upgrades;
+            if (typeof loadedBanya === 'string') { try { loadedBanya = JSON.parse(loadedBanya); } catch(e) {} }
+            if (loadedBanya && typeof loadedBanya === 'object') {
+                banyaUpgrades.forEach(u => {
+                    let cnt = Number(loadedBanya[u.id]) || 0;
+                    u.count = cnt;
+                });
+            }
+        }
+
+        async function saveProgress() {
+            let upData = {};
+            upgrades.forEach(u => { upData[u.id] = u.count; });
+            let permaData = {};
+            permaUpgrades.forEach(u => { permaData[u.id] = u.count; });
+            let banyaData = {};
+            banyaUpgrades.forEach(u => { banyaData[u.id] = u.count; });
+
+            let saveData = {
+                v: CURRENT_SAVE_VERSION,
+                user_id: userId,
+                username: username,
+                score: score,
+                total_score: totalScore,
+                clicks: clicks,
+                level: currentLevel,
+                world2_unlocked: world2Unlocked || (currentLevel >= 2),
+                banya_brooms: banyaBrooms,
+                upgrades: upData,
+                perma_upgrades: permaData,
+                banya_upgrades: banyaData,
+                referrer_id: referrerId
+            };
+
+            inMemorySave = saveData;
+
+            try {
+                localStorage.setItem('fastfood_save_' + userId, JSON.stringify(saveData));
+            } catch(e) {}
+
+            try {
+                const res = await fetch('/api/user', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(saveData)
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data.user && Number(data.user.score) > score && data.user.level === currentLevel) {
+                        score = Number(data.user.score);
+                        totalScore = Number(data.user.total_score);
+                        updateUI();
+                    }
+                }
+            } catch (e) {}
+        }
+
+        async function loadLeaderboard() {
+            try {
+                const res = await fetch('/api/leaderboard');
+                if (res.ok) {
+                    const data = await res.json();
+                    const listEl = document.getElementById('leaderboardList');
+                    if (data.leaderboard && data.leaderboard.length > 0) {
+                        listEl.innerHTML = data.leaderboard.map((item, index) => `
+                            <div class="leader-item">
+                                <span>${index + 1}. ${item.username} (Левл ${(item.level || 0) + 1})</span>
+                                <strong>${Math.floor(item.score)} kcal</strong>
+                            </div>
+                        `).join('');
+                    }
+                }
+            } catch (e) {}
+        }
+
+        async function loadBanyaLeaderboard() {
+            try {
+                const res = await fetch('/api/leaderboard/banya');
+                if (res.ok) {
+                    const data = await res.json();
+                    const listEl = document.getElementById('banyaLeaderboardList');
+                    if (data.leaderboard && data.leaderboard.length > 0) {
+                        listEl.innerHTML = data.leaderboard.map((item, index) => `
+                            <div class="leader-item">
+                                <span>${index + 1}. ${item.username}</span>
+                                <strong style="color: #81c784;">${item.banya_brooms} 🧹</strong>
+                            </div>
+                        `).join('');
+                    } else {
+                        listEl.innerHTML = `<div style="font-size:12px; color:#aaa;">Ще немає банщиків у топі</div>`;
+                    }
+                }
+            } catch (e) {}
+        }
+
+        function shareRefLink() {
+            const botUsername = "Ilyabos_bot";
+            const link = `https://t.me/${botUsername}?start=ref_${userId}`;
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(link);
+                alert("Посилання скопійовано!");
+            } else { prompt("Скопіюй посилання:", link); }
+        }
+
+        /* МІНІ-ГРА ДЛЯ СВІТУ 2: "РОБОТА ВІНИКОМ" */
+        let ninjaCanvas, ninjaCtx;
+        let ninjaItems = [];
+        let ninjaTrail = [];
+        let ninjaMaxLives = 3;
+        let ninjaLives = 3;
+        let ninjaRunning = false;
+        let ninjaSpawnTimer = null;
+        let ninjaAnimFrame = null;
+
+        function initNinjaCanvas() {
+            ninjaCanvas = document.getElementById('ninjaCanvas');
+            if (!ninjaCanvas) return;
+            ninjaCtx = ninjaCanvas.getContext('2d');
+            ninjaCanvas.width = ninjaCanvas.clientWidth;
+            ninjaCanvas.height = ninjaCanvas.clientHeight;
+
+            ninjaCanvas.onpointerdown = (e) => {
+                ninjaTrail = [];
+                addTrailPoint(e);
+            };
+            ninjaCanvas.onpointermove = (e) => {
+                if (e.buttons === 1 || e.touch) {
+                    addTrailPoint(e);
+                    checkSlice();
+                }
+            };
+        }
+
+        function addTrailPoint(e) {
+            const rect = ninjaCanvas.getBoundingClientRect();
+            ninjaTrail.push({
+                x: e.clientX - rect.left,
+                y: e.clientY - rect.top,
+                time: Date.now()
+            });
+            if (ninjaTrail.length > 10) ninjaTrail.shift();
+        }
+
+        function startNinjaGame() {
+            if (!ninjaCanvas) initNinjaCanvas();
+            ninjaItems = [];
+            
+            let bu2 = banyaUpgrades.find(u => u.id === 'bu2');
+            ninjaMaxLives = 3 + (bu2 ? bu2.count : 0);
+            ninjaLives = ninjaMaxLives;
+
+            ninjaRunning = true;
+            updateNinjaLivesUI();
+            document.getElementById('startNinjaBtn').style.display = 'none';
+
+            if (ninjaSpawnTimer) clearInterval(ninjaSpawnTimer);
+            ninjaSpawnTimer = setInterval(spawnNinjaItem, 900);
+
+            cancelAnimationFrame(ninjaAnimFrame);
+            ninjaLoop();
+        }
+
+        function spawnNinjaItem() {
+            if (!ninjaRunning) return;
+            const types = [
+                { icon: '🍃', type: 'leaf', score: 10 },
+                { icon: '💧', type: 'drop', score: 5 },
+                { icon: '🔥', type: 'bomb', score: 0 }
+            ];
+
+            const isBomb = Math.random() < 0.25;
+            const itemType = isBomb ? types[2] : (Math.random() < 0.5 ? types[0] : types[1]);
+
+            ninjaItems.push({
+                x: Math.random() * (ninjaCanvas.width - 40) + 20,
+                y: ninjaCanvas.height + 20,
+                vx: (Math.random() - 0.5) * 4,
+                vy: -(Math.random() * 3 + 9),
+                gravity: 0.25,
+                type: itemType.type,
+                icon: itemType.icon,
+                score: itemType.score,
+                sliced: false
+            });
+        }
+
+        function checkSlice() {
+            if (ninjaTrail.length < 2) return;
+            const p1 = ninjaTrail[ninjaTrail.length - 2];
+            const p2 = ninjaTrail[ninjaTrail.length - 1];
+
+            let bu1 = banyaUpgrades.find(u => u.id === 'bu1');
+            let mult = 1.0 + ((bu1 ? bu1.count : 0) * 0.1);
+
+            ninjaItems.forEach(item => {
+                if (!item.sliced) {
+                    const dist = distToSegment({ x: item.x, y: item.y }, p1, p2);
+                    if (dist < 25) {
+                        item.sliced = true;
+                        playClickSound();
+                        if (item.type === 'bomb') {
+                            ninjaLives--;
+                            updateNinjaLivesUI();
+                            if (ninjaLives <= 0) endNinjaGame();
+                        } else {
+                            let earnedBrooms = Math.floor(item.score * mult);
+                            banyaBrooms += earnedBrooms;
+                            score += item.score * 5;
+                            totalScore += item.score * 5;
+                            document.getElementById('banyaBroomsText').innerText = banyaBrooms;
+                            updateUI();
+                        }
+                    }
+                }
+            });
+        }
+
+        function distToSegment(p, v, w) {
+            const l2 = (w.x - v.x) ** 2 + (w.y - v.y) ** 2;
+            if (l2 === 0) return Math.hypot(p.x - v.x, p.y - v.y);
+            let t = ((p.x - v.x) * (w.x - v.x) + (p.y - v.y) * (w.y - v.y)) / l2;
+            t = Math.max(0, Math.min(1, t));
+            return Math.hypot(p.x - (v.x + t * (w.x - v.x)), p.y - (v.y + t * (w.y - v.y)));
+        }
+
+        function updateNinjaLivesUI() {
+            let str = "";
+            for (let i = 0; i < ninjaMaxLives; i++) {
+                str += i < ninjaLives ? "❤️" : "🖤";
+            }
+            document.getElementById('ninjaLivesText').innerText = str;
+        }
+
+        function endNinjaGame() {
+            ninjaRunning = false;
+            clearInterval(ninjaSpawnTimer);
+            document.getElementById('startNinjaBtn').style.display = 'block';
+            alert(`🔥 Гра закінчена!\nЗібрано балів банщика: ${banyaBrooms}\nОтримано бонусних +kcal!`);
+            saveProgress();
+        }
+
+        function ninjaLoop() {
+            if (!ninjaCtx) return;
+            ninjaCtx.clearRect(0, 0, ninjaCanvas.width, ninjaCanvas.height);
+
+            const now = Date.now();
+            ninjaTrail = ninjaTrail.filter(p => now - p.time < 200);
+            if (ninjaTrail.length > 1) {
+                ninjaCtx.beginPath();
+                ninjaCtx.moveTo(ninjaTrail[0].x, ninjaTrail[0].y);
+                for (let i = 1; i < ninjaTrail.length; i++) {
+                    ninjaCtx.lineTo(ninjaTrail[i].x, ninjaTrail[i].y);
+                }
+                ninjaCtx.strokeStyle = '#e9c46a';
+                ninjaCtx.lineWidth = 4;
+                ninjaCtx.stroke();
+            }
+
+            ninjaItems.forEach((item, index) => {
+                item.x += item.vx;
+                item.y += item.vy;
+                item.vy += item.gravity;
+
+                ninjaCtx.font = "28px Segoe UI";
+                ninjaCtx.textAlign = "center";
+                ninjaCtx.globalAlpha = item.sliced ? 0.3 : 1.0;
+                ninjaCtx.fillText(item.icon, item.x, item.y);
+                ninjaCtx.globalAlpha = 1.0;
+
+                if (item.y > ninjaCanvas.height + 40) {
+                    ninjaItems.splice(index, 1);
+                }
+            });
+
+            if (ninjaRunning) {
+                ninjaAnimFrame = requestAnimationFrame(ninjaLoop);
+            }
+        }
+
+        async function initGame() {
+            await loadUserData();
+            await loadUserCards();
+            loadLeaderboard();
+            loadBanyaLeaderboard();
+            checkBossStatus();
+        }
+
+        initGame();
+        setInterval(saveProgress, 3000);
+        setInterval(loadUserCards, 4000);
+        setInterval(loadLeaderboard, 5000);
+        setInterval(loadBanyaLeaderboard, 6000);
+        setInterval(checkBossStatus, 3000);
+    </script>
+</body>
+</html>
