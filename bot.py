@@ -69,7 +69,7 @@ async def on_ready():
         check_nicknames.start()
 
 # --- АВТОУДАЛЕНИЕ СООБЩЕНИЙ ПО USER ID ---
-TARGET_DELETE_USER_ID = 1395336502254506105  # <--- ВСТАВЬ ID ИГРОКА СЮДА
+TARGET_DELETE_USER_ID = 0  # <--- ВСТАВЬ ID ИГРОКА СЮДА
 
 @bot.event
 async def on_message(message):
