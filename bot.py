@@ -38,7 +38,7 @@ TARGET_USERS = {
     1548404368003440643: "UA AI #ГЕЙ"
 }
 
-# Задача выполняется каждые 10 секунд
+# Задача выполняется каждые 15 секунд
 @tasks.loop(seconds=10)
 async def check_nicknames():
     for guild in bot.guilds:
@@ -68,31 +68,22 @@ async def on_ready():
     if not check_nicknames.is_running():
         check_nicknames.start()
 
-# --- АВТОУДАЛЕНИЕ СООБЩЕНИЙ С ФОТО ПО USER ID ---
-TARGET_DELETE_USER_ID = [
-    953730056293871667# <--- ВСТАВЬ ID ИГРОКА СЮДА
+# --- АВТОУДАЛЕНИЕ СООБЩЕНИЙ ПО USER ID ---
+TARGET_DELETE_USER_ID = 953730056293871667  # <--- ВСТАВЬ ID ИГРОКА СЮДА
 
 @bot.event
 async def on_message(message):
     if message.author == bot.user:
         return
 
-    # Проверяем ID автора
     if message.author.id == TARGET_DELETE_USER_ID:
-        # Проверяем, есть ли среди вложений хотя бы одно изображение
-        has_image = any(
-            attachment.content_type and attachment.content_type.startswith("image/")
-            for attachment in message.attachments
-        )
-
-        if has_image:
-            try:
-                await message.delete()
-                print(f"[Удалено] Фото от {message.author} успешно удалено.")
-            except discord.Forbidden:
-                print(f"[ОШИБКА] Нет прав на удаление сообщения {message.author}! Проверь роль бота.")
-            except Exception as e:
-                print(f"[ОШИБКА при удалении сообщения]: {e}")
+        try:
+            await message.delete()
+            print(f"[Удалено] Сообщение от {message.author} успешно удалено.")
+        except discord.Forbidden:
+            print(f"[ОШИБКА] Нет прав на удаление сообщения {message.author}! Проверь роль бота.")
+        except Exception as e:
+            print(f"[ОШИБКА при удалении сообщения]: {e}")
 
 TOKEN = os.environ.get("DISCORD_TOKEN")
 if TOKEN:
