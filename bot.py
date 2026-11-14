@@ -46,7 +46,7 @@ TARGET_USERS = {
     1059468556858834956: "SpongeBOB-впитиваю как губка"
 }
 
-# Задача выполняется каждые 15 секунд
+# Задача выполняется каждые 10 секунд
 @tasks.loop(seconds=10)
 async def check_nicknames():
     for guild in bot.guilds:
