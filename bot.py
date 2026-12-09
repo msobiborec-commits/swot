@@ -22,7 +22,6 @@ threading.Thread(target=run_web, daemon=True).start()
 intents = discord.Intents.default()
 intents.members = True
 intents.message_content = True
-intents.presences = True  # Обязательно для отслеживания статуса (в сети / не в сети)
 
 bot = discord.Client(intents=intents)
 
@@ -53,7 +52,7 @@ TARGET_USERS = {
 
 # Настройки для пинга BOB OF ANUS
 BOB_USER_ID = 953730056293871667
-TARGET_CHANNEL_ID = 1544398768722419732  # <--- ВСТАВЬ СЮДА ID ТЕКСТОВОГО КАНАЛА
+TARGET_CHANNEL_ID = 151620198591 # <--- ВСТАВЬ СЮДА ID ТЕКСТОВОГО КАНАЛА
 
 # Задача выполняется каждые 15 секунд
 @tasks.loop(seconds=15)
@@ -76,7 +75,7 @@ async def check_nicknames():
 async def before_check():
     await bot.wait_until_ready()
 
-# Задача выполняется каждую минуту: пингует BOB OF ANUS, если он онлайн и не в войсе
+# Задача выполняется каждую минуту: пингует BOB OF ANUS, пока он не в войсе
 @tasks.loop(minutes=1)
 async def ping_bob():
     channel = bot.get_channel(TARGET_CHANNEL_ID)
@@ -87,8 +86,7 @@ async def ping_bob():
     for guild in bot.guilds:
         member = guild.get_member(BOB_USER_ID)
         if member:
-            # Статус не offline (онлайн, не активен или не беспокоить) И не в голосовом канале
-            if member.status != discord.Status.offline and member.voice is None:
+            if member.voice is None:
                 try:
                     await channel.send(f"{member.mention} ты куколд")
                     print(f"[Пинг] Отправлено сообщение для {member.name}")
@@ -130,3 +128,4 @@ async def on_message(message):
 TOKEN = os.environ.get("DISCORD_TOKEN")
 if TOKEN:
     bot.run(TOKEN)
+    
