@@ -52,7 +52,7 @@ TARGET_USERS = {
 
 # Настройки для пинга BOB OF ANUS
 BOB_USER_ID = 953730056293871667
-TARGET_CHANNEL_ID = 1544398768722419732  # ID текстового канала
+TARGET_CHANNEL_ID = 1544398769603481692  # ID текстового канала
 
 # Задача выполняется каждые 15 секунд
 @tasks.loop(seconds=15)
