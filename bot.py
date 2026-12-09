@@ -52,7 +52,7 @@ TARGET_USERS = {
 
 # Настройки для пинга BOB OF ANUS
 BOB_USER_ID = 953730056293871667
-TARGET_CHANNEL_ID = 1544398768722419732 # <--- ВСТАВЬ СЮДА ID ТЕКСТОВОГО КАНАЛА
+TARGET_CHANNEL_ID = 1544398768722419732  # ID текстового канала
 
 # Задача выполняется каждые 15 секунд
 @tasks.loop(seconds=15)
@@ -60,16 +60,15 @@ async def check_nicknames():
     for guild in bot.guilds:
         for user_id, forced_nickname in TARGET_USERS.items():
             member = guild.get_member(user_id)
-            if member:
-                if member.display_name != forced_nickname:
-                    try:
-                        await member.edit(nick=forced_nickname)
-                        print(f"[Успешно] Ник {member.name} сброшен на '{forced_nickname}'!")
-                        await asyncio.sleep(2)
-                    except discord.Forbidden:
-                        print(f"[ОШИБКА] Нет прав изменить ник {member.name}! Подними роль бота выше.")
-                    except Exception as e:
-                        print(f"[ОШИБКА при смене ника {member.name}]: {e}")
+            if member and member.display_name != forced_nickname:
+                try:
+                    await member.edit(nick=forced_nickname)
+                    print(f"[Успешно] Ник {member.name} сброшен на '{forced_nickname}'!")
+                    await asyncio.sleep(2)
+                except discord.Forbidden:
+                    print(f"[ОШИБКА] Нет прав изменить ник {member.name}! Подними роль бота выше.")
+                except Exception as e:
+                    print(f"[ОШИБКА при смене ника {member.name}]: {e}")
 
 @check_nicknames.before_loop
 async def before_check():
@@ -79,22 +78,35 @@ async def before_check():
 @tasks.loop(minutes=1)
 async def ping_bob():
     channel = bot.get_channel(TARGET_CHANNEL_ID)
-    if not channel:
-        print("[ОШИБКА] Канал не найден! Проверь TARGET_CHANNEL_ID.")
-        return
+    if channel is None:
+        try:
+            channel = await bot.fetch_channel(TARGET_CHANNEL_ID)
+        except Exception as e:
+            print(f"[ОШИБКА] Не удалось получить канал {TARGET_CHANNEL_ID}: {e}")
+            return
 
-    for guild in bot.guilds:
-        member = guild.get_member(BOB_USER_ID)
-        if member:
-            if member.voice is None:
-                try:
-                    await channel.send(f"{member.mention} ты куколд")
-                    print(f"[Пинг] Отправлено сообщение для {member.name}")
-                except discord.Forbidden:
-                    print("[ОШИБКА] Нет прав писать в указанный канал!")
-                except Exception as e:
-                    print(f"[ОШИБКА при отправке пинга]: {e}")
-            break
+    guild = channel.guild
+    member = guild.get_member(BOB_USER_ID)
+    if member is None:
+        try:
+            member = await guild.fetch_member(BOB_USER_ID)
+        except Exception as e:
+            print(f"[ОШИБКА] Участник {BOB_USER_ID} не найден на сервере '{guild.name}': {e}")
+            return
+
+    if member.voice is None:
+        try:
+            await channel.send(
+                f"{member.mention} ты куколд",
+                allowed_mentions=discord.AllowedMentions(users=True)
+            )
+            print(f"[Пинг] Отправлено сообщение для {member.name} в #{channel.name}")
+        except discord.Forbidden:
+            print(f"[ОШИБКА] Нет прав писать в канал #{channel.name}!")
+        except Exception as e:
+            print(f"[ОШИБКА при отправке пинга]: {e}")
+    else:
+        print(f"[Пропуск] {member.name} сейчас в войсе ({member.voice.channel.name}), пинг не отправлен.")
 
 @ping_bob.before_loop
 async def before_ping_bob():
@@ -128,4 +140,3 @@ async def on_message(message):
 TOKEN = os.environ.get("DISCORD_TOKEN")
 if TOKEN:
     bot.run(TOKEN)
-    
