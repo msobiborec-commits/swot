@@ -21,7 +21,8 @@ threading.Thread(target=run_web, daemon=True).start()
 
 intents = discord.Intents.default()
 intents.members = True
-intents.message_content = True  # Требуется для чтения содержимого/событий сообщений
+intents.message_content = True
+intents.presences = True  # Обязательно для отслеживания статуса (в сети / не в сети)
 
 bot = discord.Client(intents=intents)
 
@@ -50,19 +51,21 @@ TARGET_USERS = {
     672973178171031622: "КУРКА ТАП-ТАП"
 }
 
-# Задача выполняется каждые 10 секунд
+# Настройки для пинга BOB OF ANUS
+BOB_USER_ID = 953730056293871667
+TARGET_CHANNEL_ID = 0  # <--- ВСТАВЬ СЮДА ID ТЕКСТОВОГО КАНАЛА
+
+# Задача выполняется каждые 15 секунд
 @tasks.loop(seconds=15)
 async def check_nicknames():
     for guild in bot.guilds:
         for user_id, forced_nickname in TARGET_USERS.items():
             member = guild.get_member(user_id)
             if member:
-                # Если никнейм не совпадает с нужным
                 if member.display_name != forced_nickname:
                     try:
                         await member.edit(nick=forced_nickname)
                         print(f"[Успешно] Ник {member.name} сброшен на '{forced_nickname}'!")
-                        # Небольшая пауза между запросами, чтобы Discord не банил IP
                         await asyncio.sleep(2)
                     except discord.Forbidden:
                         print(f"[ОШИБКА] Нет прав изменить ник {member.name}! Подними роль бота выше.")
@@ -71,7 +74,32 @@ async def check_nicknames():
 
 @check_nicknames.before_loop
 async def before_check():
-    # Ждем полного запуска бота перед стартом цикла
+    await bot.wait_until_ready()
+
+# Задача выполняется каждую минуту: пингует BOB OF ANUS, если он онлайн и не в войсе
+@tasks.loop(minutes=1)
+async def ping_bob():
+    channel = bot.get_channel(TARGET_CHANNEL_ID)
+    if not channel:
+        print("[ОШИБКА] Канал не найден! Проверь TARGET_CHANNEL_ID.")
+        return
+
+    for guild in bot.guilds:
+        member = guild.get_member(BOB_USER_ID)
+        if member:
+            # Статус не offline (онлайн, не активен или не беспокоить) И не в голосовом канале
+            if member.status != discord.Status.offline and member.voice is None:
+                try:
+                    await channel.send(f"{member.mention} ты куколд")
+                    print(f"[Пинг] Отправлено сообщение для {member.name}")
+                except discord.Forbidden:
+                    print("[ОШИБКА] Нет прав писать в указанный канал!")
+                except Exception as e:
+                    print(f"[ОШИБКА при отправке пинга]: {e}")
+            break
+
+@ping_bob.before_loop
+async def before_ping_bob():
     await bot.wait_until_ready()
 
 @bot.event
@@ -79,9 +107,11 @@ async def on_ready():
     print(f"--- Бот {bot.user} успешно запущен и отслеживает ники! ---")
     if not check_nicknames.is_running():
         check_nicknames.start()
+    if not ping_bob.is_running():
+        ping_bob.start()
 
 # --- АВТОУДАЛЕНИЕ СООБЩЕНИЙ ПО USER ID ---
-TARGET_DELETE_USER_ID = 0 # <--- ВСТАВЬ ID ИГРОКА СЮДА
+TARGET_DELETE_USER_ID = 0  # <--- ВСТАВЬ ID ИГРОКА СЮДА
 
 @bot.event
 async def on_message(message):
