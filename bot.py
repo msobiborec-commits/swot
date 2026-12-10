@@ -75,7 +75,7 @@ async def before_check():
     await bot.wait_until_ready()
 
 # Задача выполняется каждую минуту: пингует BOB OF ANUS, пока он не в войсе
-@tasks.loop(=seconds=15)
+@tasks.loop(seconds=15)
 async def ping_bob():
     channel = bot.get_channel(TARGET_CHANNEL_ID)
     if channel is None:
