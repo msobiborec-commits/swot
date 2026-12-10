@@ -51,7 +51,7 @@ TARGET_USERS = {
 }
 
 # Настройки для пинга BOB OF ANUS
-BOB_USER_ID = 0
+BOB_USER_ID = 953730056293871667
 TARGET_CHANNEL_ID = 1544398769603481692  # ID текстового канала
 
 # Задача выполняется каждые 15 секунд
@@ -75,7 +75,7 @@ async def before_check():
     await bot.wait_until_ready()
 
 # Задача выполняется каждую минуту: пингует BOB OF ANUS, пока он не в войсе
-@tasks.loop(minutes=1)
+@tasks.loop(=seconds=15)
 async def ping_bob():
     channel = bot.get_channel(TARGET_CHANNEL_ID)
     if channel is None:
